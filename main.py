@@ -24,10 +24,15 @@ def prompt_float(msg, default=None):
 
 
 def cmd_add_stock():
-    ticker = prompt("ティッカー（例: 7203.T, AAPL）").upper()
+    while True:
+        ticker = prompt("ティッカー（例: 7203.T, AAPL）")
+        if ticker:
+            ticker = ticker.upper()
+            break
+        print("ティッカーを入力してください")
     quantity = prompt_float("保有数量")
     cost = prompt_float("取得単価")
-    currency = prompt("通貨 (JPY/USD)", "JPY").upper()
+    currency = (prompt("通貨 (JPY/USD)", "JPY") or "JPY").upper()
     t = stock_ops.add_stock(ticker, quantity, cost, currency)
     print(f"追加しました: {t}  {quantity:,.0f}株 @ {cost:,.0f} {currency}")
 

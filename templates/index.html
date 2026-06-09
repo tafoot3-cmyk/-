@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>資産管理ダッシュボード</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      color: #a8d8ea;
+      margin-bottom: 24px;
+      letter-spacing: 0.05em;
+    }
+
+    h2 {
+      font-size: 1rem;
+      color: #a8d8ea;
+      margin-bottom: 12px;
+      border-left: 3px solid #a8d8ea;
+      padding-left: 8px;
+    }
+
+    /* ── Summary cards ── */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 10px;
+      padding: 20px 24px;
+      text-align: center;
+      border: 1px solid #0f3460;
+    }
+
+    .card .label {
+      font-size: 0.75rem;
+      color: #8899aa;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .card .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .card.net .value { color: #64dfdf; }
+
+    /* ── Sections ── */
+    .section {
+      background: #16213e;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid #0f3460;
+    }
+
+    /* ── Two-column layout for assets/debts ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      background: #0f3460;
+      color: #a8d8ea;
+      padding: 8px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    thead th:first-child { text-align: left; }
+
+    tbody tr:nth-child(even) { background: #1a2a4a; }
+    tbody tr:hover { background: #1e3a5a; }
+
+    td {
+      padding: 7px 10px;
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid #0f3460;
+    }
+
+    td:first-child { text-align: left; }
+
+    .pos { color: #4caf89; }
+    .neg { color: #e05252; }
+
+    /* ── Forms ── */
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select {
+      background: #0d1b2a;
+      border: 1px solid #0f3460;
+      border-radius: 6px;
+      color: #e0e0e0;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus { border-color: #a8d8ea; }
+
+    input[type="text"], input[type="number"] { width: 120px; }
+    input.wide { width: 160px; }
+    select { width: 130px; }
+
+    button {
+      background: #0f3460;
+      color: #a8d8ea;
+      border: 1px solid #a8d8ea;
+      border-radius: 6px;
+      padding: 7px 16px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #1a4a80; }
+
+    button.danger {
+      background: transparent;
+      border-color: #e05252;
+      color: #e05252;
+      padding: 4px 10px;
+    }
+
+    button.danger:hover { background: #3a1a1a; }
+
+    button.update-btn {
+      background: #1a4a2a;
+      border-color: #4caf89;
+      color: #4caf89;
+      margin-left: 8px;
+    }
+
+    button.update-btn:hover { background: #1e5a32; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty { color: #556677; font-size: 0.82rem; text-align: center; padding: 12px 0; }
+  </style>
+</head>
+<body>
+
+<h1>資産管理ダッシュボード</h1>
+
+<!-- ── Summary ── -->
+<div class="summary">
+  <div class="card">
+    <div class="label">株式評価額</div>
+    <div class="value">{{ "{:,.0f}".format(stock_value) }}</div>
+  </div>
+  <div class="card">
+    <div class="label">総資産（株式含む）</div>
+    <div class="value">{{ "{:,.0f}".format(stock_value + asset_total) }}</div>
+  </div>
+  <div class="card">
+    <div class="label">総負債</div>
+    <div class="value neg">{{ "{:,.0f}".format(debt_total) }}</div>
+  </div>
+  <div class="card net">
+    <div class="label">純資産</div>
+    <div class="value">{{ "{:,.0f}".format(net_worth) }}</div>
+  </div>
+</div>
+
+<!-- ── Stocks ── -->
+<div class="section">
+  <div class="section-header">
+    <h2>株式ポートフォリオ</h2>
+    <form action="/update" method="post" style="margin:0;">
+      <button type="submit" class="update-btn">株価を更新</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    {% if stocks %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>ティッカー</th>
+          <th>通貨</th>
+          <th>数量</th>
+          <th>取得単価</th>
+          <th>現在値</th>
+          <th>評価額</th>
+          <th>損益</th>
+          <th>損益率</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in stocks %}
+        {% set cur_price = s.current_price if s.current_price is not none else s.cost_price %}
+        {% set eval_val  = cur_price * s.quantity %}
+        {% set cost_val  = s.cost_price * s.quantity %}
+        {% set pnl       = eval_val - cost_val %}
+        {% set pnl_pct   = (pnl / cost_val * 100) if cost_val != 0 else 0 %}
+        <tr>
+          <td>{{ s.id }}</td>
+          <td>{{ s.ticker }}</td>
+          <td>{{ s.currency }}</td>
+          <td>{{ "{:,.2f}".format(s.quantity) }}</td>
+          <td>{{ "{:,.2f}".format(s.cost_price) }}</td>
+          <td>{% if s.current_price is not none %}{{ "{:,.2f}".format(s.current_price) }}{% else %}<span style="color:#556677">—</span>{% endif %}</td>
+          <td>{{ "{:,.0f}".format(eval_val) }}</td>
+          <td class="{{ 'pos' if pnl >= 0 else 'neg' }}">{{ "{:+,.0f}".format(pnl) }}</td>
+          <td class="{{ 'pos' if pnl_pct >= 0 else 'neg' }}">{{ "{:+.1f}%".format(pnl_pct) }}</td>
+          <td>
+            <form action="/del-stock" method="post" style="margin:0;" onsubmit="return confirm('ID={{ s.id }} を削除しますか？');">
+              <input type="hidden" name="id" value="{{ s.id }}">
+              <button type="submit" class="danger">削除</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">株式データがありません</p>
+    {% endif %}
+  </div>
+
+  <!-- add stock form -->
+  <form action="/add-stock" method="post">
+    <div class="form-row">
+      <input type="text" name="ticker" placeholder="ティッカー (例: 7203.T)" class="wide" required>
+      <input type="number" name="quantity" placeholder="数量" step="any" min="0" required>
+      <input type="number" name="cost_price" placeholder="取得単価" step="any" min="0" required>
+      <select name="currency">
+        <option value="JPY">JPY</option>
+        <option value="USD">USD</option>
+      </select>
+      <button type="submit">株式を追加</button>
+    </div>
+  </form>
+</div>
+
+<!-- ── Assets & Debts ── -->
+<div class="two-col">
+
+  <!-- Assets -->
+  <div class="section">
+    <h2>資産</h2>
+
+    <div class="table-wrap">
+      {% if assets %}
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>名称</th>
+            <th>カテゴリ</th>
+            <th>金額</th>
+            <th>通貨</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in assets %}
+          <tr>
+            <td>{{ a.id }}</td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.category }}</td>
+            <td>{{ "{:,.0f}".format(a.amount) }}</td>
+            <td>{{ a.currency }}</td>
+            <td>
+              <form action="/del-asset" method="post" style="margin:0;" onsubmit="return confirm('削除しますか？');">
+                <input type="hidden" name="id" value="{{ a.id }}">
+                <button type="submit" class="danger">削除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">資産データがありません</p>
+      {% endif %}
+    </div>
+
+    <form action="/add-asset" method="post">
+      <div class="form-row">
+        <input type="text" name="name" placeholder="名称" class="wide" required>
+        <select name="category">
+          <option value="現金・預金">現金・預金</option>
+          <option value="投資信託">投資信託</option>
+          <option value="不動産">不動産</option>
+          <option value="その他">その他</option>
+        </select>
+        <input type="number" name="amount" placeholder="金額" step="any" min="0" required>
+        <select name="currency">
+          <option value="JPY">JPY</option>
+          <option value="USD">USD</option>
+        </select>
+        <input type="text" name="note" placeholder="メモ（任意）">
+        <button type="submit">資産を追加</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Debts -->
+  <div class="section">
+    <h2>負債</h2>
+
+    <div class="table-wrap">
+      {% if debts %}
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>名称</th>
+            <th>カテゴリ</th>
+            <th>残高</th>
+            <th>通貨</th>
+            <th>金利%</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in debts %}
+          <tr>
+            <td>{{ d.id }}</td>
+            <td>{{ d.name }}</td>
+            <td>{{ d.category }}</td>
+            <td class="neg">{{ "{:,.0f}".format(d.amount) }}</td>
+            <td>{{ d.currency }}</td>
+            <td>{% if d.interest_rate %}{{ "{:.2f}".format(d.interest_rate) }}{% else %}—{% endif %}</td>
+            <td>
+              <form action="/del-debt" method="post" style="margin:0;" onsubmit="return confirm('削除しますか？');">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <button type="submit" class="danger">削除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">負債データがありません</p>
+      {% endif %}
+    </div>
+
+    <form action="/add-debt" method="post">
+      <div class="form-row">
+        <input type="text" name="name" placeholder="名称" class="wide" required>
+        <select name="category">
+          <option value="住宅ローン">住宅ローン</option>
+          <option value="カーローン">カーローン</option>
+          <option value="カードローン">カードローン</option>
+          <option value="その他">その他</option>
+        </select>
+        <input type="number" name="amount" placeholder="残高" step="any" min="0" required>
+        <select name="currency">
+          <option value="JPY">JPY</option>
+          <option value="USD">USD</option>
+        </select>
+        <input type="number" name="interest_rate" placeholder="金利%" step="any" min="0" value="0">
+        <input type="text" name="note" placeholder="メモ（任意）">
+        <button type="submit">負債を追加</button>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+</body>
+</html>

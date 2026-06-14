@@ -1,0 +1,44 @@
+name: Daily price & summary update
+
+on:
+  schedule:
+    # 平日 07:30 JST = 22:30 UTC (前日)
+    - cron: "30 22 * * 0-4"
+  workflow_dispatch: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Fetch latest stock prices
+        id: fetch_price
+        run: npm run fetch-price
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Generate ESOP contribution draft (給与日のみ)
+        run: npm run generate-esop-draft
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Update daily summary
+        run: npm run update-daily-summary
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Fail job if price fetch failed
+        if: steps.fetch_price.outcome == 'failure'
+        run: exit 1

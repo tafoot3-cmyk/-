@@ -1,4 +1,0 @@
-# Web UI
-flask
-
-# CLIは標準ライブラリのみ（Python 3.6+）

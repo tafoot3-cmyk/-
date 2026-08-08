@@ -16,7 +16,7 @@
 
 ## 技術スタック
 
-- Python 3.6+（開発・検証は 3.11 で実施）
+- Python 3.6+ を想定（CI で検証しているのは 3.9 / 3.11 / 3.13）
 - 標準ライブラリのみで CLI は動作（`sqlite3` / `urllib.request`）
 - Web UI のみ Flask に依存
 - 永続化は SQLite（外部 DB サーバーなし）

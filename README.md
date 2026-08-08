@@ -89,4 +89,22 @@ cp ~/.portfolio.db ~/portfolio-backup-$(date +%Y%m%d).db
 
 ## 開発
 
-コーディング規約、動作確認の手順、実装上の注意点は [AGENTS.md](AGENTS.md) にまとめています。
+### テスト
+
+標準ライブラリの `unittest` のみを使っています。追加インストールなしで実行できます。
+
+```bash
+python3 -m unittest discover
+```
+
+Flask をインストールしていない場合、Web UI のテストはスキップされます。
+全テストを走らせるには `pip3 install -r requirements.txt` を先に実行してください。
+
+テストは一時ディレクトリ上の DB を使うため、`~/.portfolio.db` の実データには影響しません。
+また外部 API も呼びません（株価取得はモックに差し替えています）。
+
+push と pull request では GitHub Actions が Python 3.9 / 3.11 / 3.13 で同じテストを実行します。
+
+### その他
+
+コーディング規約、実装上の注意点、テスト追加時のルールは [AGENTS.md](AGENTS.md) にまとめています。

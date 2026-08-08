@@ -1,4 +1,9 @@
-# Web UI
-flask
+# Web UI (app.py)
+# 利用しているのは Flask の基本APIのみ（Flask/request/redirect/url_for/
+# render_template/jsonify）なので 2.x でも 3.x でも動作する。
+# メジャーバージョンの破壊的変更だけ避けるため上限のみ固定。
+flask>=2.0,<4.0
 
-# CLIは標準ライブラリのみ（Python 3.6+）
+# CLI (main.py) は標準ライブラリのみで動作する（Python 3.6+ を想定）
+# テストも標準ライブラリの unittest を使うため、追加の開発用依存はない
+# CI で実際に検証しているのは Python 3.9 / 3.11 / 3.13

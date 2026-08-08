@@ -34,6 +34,11 @@ portfolio/
   display.py          CLI 用のテーブル整形・サマリー出力（CLI 専用）
 templates/
   index.html          Web UI の単一テンプレート。CSS を内包した1ファイル構成
+tests/
+  support.py          TempDBTestCase（一時DBを使う基底クラス）
+  test_*.py           unittest によるテスト
+.github/workflows/
+  ci.yml              push / PR で実行されるテスト
 requirements.txt      Flask のみ
 ```
 
@@ -60,34 +65,44 @@ DB は初回実行時に `init_db()` が自動作成します。手動のマイ�
 
 ## 動作確認
 
-自動テストはまだありません。変更後は最低限これを実行してください。
+**変更したら必ずテストを実行してください。**
 
 ```bash
+# リポジトリルートで実行する
+python3 -m unittest discover          # 全テスト
+python3 -m unittest discover -v       # 詳細表示
+python3 -m unittest tests.test_stocks # 特定モジュールのみ
+
 # 構文エラーとインポート切れの検出
-python3 -m compileall -q main.py app.py portfolio
-
-# CLI が起動してコマンド一覧を出せること
-python3 main.py --help
-
-# DB 層とビジネスロジックが通ること（一時 DB を使い、実データを壊さない）
-python3 - <<'PY'
-import tempfile, pathlib
-from portfolio import db
-db.DB_PATH = pathlib.Path(tempfile.mkdtemp()) / "test.db"
-db.init_db()
-from portfolio import stocks, assets
-stocks.add_stock("AAPL", 10, 150, "USD")
-assets.add_asset("楽天銀行", "現金・預金", 1_000_000, "JPY")
-assets.add_debt("住宅ローン", "住宅ローン", 20_000_000, "JPY", 0.5)
-print(len(stocks.list_stocks()), len(assets.list_assets()), len(assets.list_debts()))
-PY
+python3 -m compileall -q main.py app.py portfolio tests
 ```
 
-`portfolio.db.DB_PATH` を差し替えてから `init_db()` を呼ぶのが、実データに触れずに
-検証する唯一の方法です。テストコードを追加する場合も同じ手順を使ってください。
+テストは標準ライブラリの `unittest` のみで書かれており、追加インストールは不要です。
+ただし `tests/test_app.py`（Flask ルート）は Flask が入っていない環境では
+自動的にスキップされます。スキップ数が多い場合は `pip3 install -r requirements.txt`
+を実行してください。
 
-`python3 main.py update` と Web UI の「更新」ボタンは外部 API を叩きます。
-ネットワークが使えない環境では失敗するので、動作確認の必須項目に含めないでください。
+### テストを追加するときの必須ルール
+
+- `tests/support.py` の `TempDBTestCase` を継承すること。これが `portfolio.db.DB_PATH` を
+  一時ディレクトリへ差し替え、`tearDown` で元に戻します。**この基底クラスを使わないと
+  ユーザーの実データ（`~/.portfolio.db`）を書き換えてしまいます**
+- 外部 API を叩かないこと。株価取得のテストは `portfolio.stocks._fetch_price` を
+  `unittest.mock.patch.object` で差し替える（`tests/test_stocks.py` を参照）。
+  ネットワークなしで全テストが通る状態を維持してください
+- Flask に依存するテストは `tests/test_app.py` に置き、`@unittest.skipUnless(HAS_FLASK, ...)`
+  を付けること。CLI 側のテストが Flask を必要としない状態を崩さないこと
+
+`python3 main.py update` と Web UI の「更新」ボタンは実際に外部 API を叩きます。
+手動確認以外では実行しないでください。
+
+## CI
+
+`.github/workflows/ci.yml` が push と pull request で以下を実行します。
+
+- Python 3.9 / 3.11 / 3.13 のマトリクス
+- `pip install -r requirements.txt`（Flask が入るため、スキップなしで全テストが走る）
+- `compileall` による構文チェックと `python -m unittest discover`
 
 ## データベース
 
@@ -117,7 +132,10 @@ PY
 - `display.py` は `print()` で標準出力に書く CLI 専用モジュールです。`app.py` から呼ばないこと
 - `app.py` は `app.run(debug=True)` で起動します。ローカル開発専用の設定です
 - 為替換算は実装されていません。USD 建ての行も円と同じ数値のまま合算されます
-- `requirements.txt` の Flask はバージョン未固定です
+
+上記のうち「name カラム未使用」「ticker 単位の UPDATE」は、現状の挙動を固定する
+テストが `tests/` にあります。仕様として変更する場合は、対応するテストも
+併せて更新してください。
 
 ## やらないこと
 

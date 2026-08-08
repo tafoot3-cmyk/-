@@ -1,4 +1,16 @@
 __pycache__/
 *.pyc
 *.pyo
+
+# DB の実体は ~/.portfolio.db だが、DB_PATH を変更した場合に備えて除外する
 .portfolio.db
+*.db
+
+# 仮想環境
+venv/
+.venv/
+
+# エディタ・OS
+.vscode/
+.idea/
+.DS_Store
